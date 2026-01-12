@@ -1,0 +1,1478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Diário de Bordo - Registro Temporal</title>
+    <style>
+        :root {
+            --bg: #f5f8ff;
+            --ink: #0f172a;
+            --muted: #51607a;
+            --accent: #1d4ed8;
+            --accent-soft: rgba(29, 78, 216, 0.12);
+            --card: #ffffff;
+            --line: #d8e2f1;
+            --shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+            color: var(--ink);
+            background: var(--bg);
+        }
+
+        .app {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 48px 24px 64px;
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 280px;
+            gap: 28px;
+            align-items: start;
+        }
+
+        .main-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .side-card {
+            background: var(--card);
+            border-radius: 12px;
+            border: 1px solid var(--line);
+            padding: 20px;
+            box-shadow: var(--shadow);
+            display: grid;
+            gap: 14px;
+        }
+
+        .side-card h2 {
+            margin: 0;
+            font-size: 1.2rem;
+        }
+
+        .side-card p {
+            margin: 6px 0 0;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .common-input {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .common-input input {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 0.95rem;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+        }
+
+        .small {
+            padding: 10px 14px;
+            font-size: 0.85rem;
+        }
+
+        .common-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: grid;
+            gap: 8px;
+        }
+
+        .common-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .common-item {
+            flex: 1;
+            text-align: left;
+            border: 1px solid var(--line);
+            background: #f8fbff;
+            color: var(--ink);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+
+        .common-item:hover {
+            background: #eef4ff;
+        }
+
+        .common-delete {
+            border: 1px solid #fecaca;
+            background: #fee2e2;
+            color: #b91c1c;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .common-delete:hover {
+            background: #fecaca;
+        }
+
+        .common-empty {
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .page-header {
+            width: 100%;
+            text-align: center;
+        }
+
+        .page-title {
+            margin: 0;
+            font-size: clamp(1.6rem, 2.2vw, 2.4rem);
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .status-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--line);
+            display: grid;
+            gap: 8px;
+            transition: border-color 0.2s ease;
+        }
+
+        .status-card.running {
+            border-color: rgba(29, 78, 216, 0.5);
+        }
+
+        .status-label {
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .status-name {
+            font-size: 1.15rem;
+            font-weight: 600;
+        }
+
+        .status-timer {
+            font-size: 2.1rem;
+            letter-spacing: 0.04em;
+            color: var(--accent);
+        }
+
+        .status-start {
+            font-size: 0.95rem;
+            color: var(--muted);
+        }
+
+        .controls {
+            background: white;
+            border-radius: 12px;
+            padding: 16px;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: end;
+            border: 1px solid var(--line);
+            box-shadow: var(--shadow);
+        }
+
+        .field label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .field input {
+            width: 100%;
+            padding: 14px 16px;
+            font-size: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--line);
+            background: white;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .field input:focus {
+            outline: none;
+            border-color: rgba(29, 78, 216, 0.6);
+            box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.15);
+        }
+
+        .buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, opacity 0.2s ease;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .secondary {
+            background: white;
+            border: 1px solid rgba(29, 78, 216, 0.4);
+            color: var(--accent);
+        }
+
+        .helper {
+            grid-column: 1 / -1;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+
+        .error-message {
+            grid-column: 1 / -1;
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            display: none;
+        }
+
+        .error-message.visible {
+            display: block;
+        }
+
+        .table-section {
+            display: grid;
+            gap: 12px;
+        }
+
+        .table-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .table-actions h2 {
+            margin: 0;
+            font-size: 1.6rem;
+        }
+
+        .table-actions p {
+            margin: 6px 0 0;
+            color: var(--muted);
+        }
+
+        .actions-right {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .ghost {
+            background: transparent;
+            border: 1px solid var(--line);
+            color: var(--ink);
+        }
+
+        .ghost:hover:not(:disabled) {
+            background: #eef4ff;
+        }
+
+        .table-wrap {
+            background: white;
+            border-radius: 12px;
+            padding: 6px;
+            border: 1px solid var(--line);
+            overflow: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+        }
+
+        thead th {
+            text-align: left;
+            font-size: 0.85rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            padding: 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        tbody td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr.running {
+            background: var(--accent-soft);
+        }
+
+        tbody tr.running td:last-child {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        tbody tr.conflict {
+            background: rgba(220, 38, 38, 0.2);
+        }
+
+        .row-actions {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .icon-button {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .icon-button svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .row-action {
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid var(--line);
+            background: white;
+            color: var(--ink);
+            transition: background-color 0.2s ease, opacity 0.2s ease;
+        }
+
+        .row-action.running {
+            background: rgba(29, 78, 216, 0.16);
+            color: var(--accent);
+            border-color: rgba(29, 78, 216, 0.35);
+        }
+
+        .row-action.idle {
+            background: #eef4ff;
+            color: var(--accent);
+            border-color: rgba(29, 78, 216, 0.25);
+        }
+
+        .row-delete {
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid #fecaca;
+            background: #fee2e2;
+            color: #b91c1c;
+            cursor: pointer;
+            transition: background-color 0.2s ease, opacity 0.2s ease;
+        }
+
+        .row-delete:hover {
+            background: #fecaca;
+        }
+
+        .time-edit {
+            border: none;
+            background: transparent;
+            padding: 0;
+            font: inherit;
+            color: inherit;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .time-edit:hover {
+            text-decoration: underline;
+        }
+
+        .time-edit:focus {
+            outline: 2px solid rgba(29, 78, 216, 0.4);
+            outline-offset: 2px;
+        }
+
+        .task-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .task-name-text {
+            flex: 1;
+        }
+
+        .task-edit-icon-btn {
+            border: none;
+            background: transparent;
+            padding: 0;
+            color: var(--muted);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .task-edit-icon-btn:hover {
+            color: var(--accent);
+        }
+
+        .task-edit-icon-btn:focus {
+            outline: 2px solid rgba(29, 78, 216, 0.4);
+            outline-offset: 2px;
+        }
+
+        .task-edit-icon-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        .time-input {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            font: inherit;
+        }
+
+        .task-input {
+            width: 100%;
+            padding: 6px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--line);
+            font: inherit;
+        }
+
+        .time-readonly {
+            color: var(--muted);
+        }
+
+        .empty {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--muted);
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 900px) {
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            .common-input {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                grid-template-columns: 1fr;
+            }
+
+            .buttons {
+                width: 100%;
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header class="page-header">
+            <h1 class="page-title">Diário de Bordo</h1>
+        </header>
+
+        <div class="layout">
+            <div class="main-column">
+                <section class="status-card" id="statusCard">
+                    <div class="status-label">Em execução agora</div>
+                    <div class="status-name" id="activeName">Nenhuma tarefa em execução</div>
+                    <div class="status-timer" id="timerDisplay">00:00:00</div>
+                    <div class="status-start">
+                        Início: <span id="activeStart">—</span>
+                    </div>
+                </section>
+
+                <section class="controls">
+                    <div class="field">
+                        <input id="taskInput" type="text" placeholder="Ex: Agenda com IBM" autocomplete="off"
+                            aria-label="Tarefa atual" />
+                    </div>
+                    <div class="buttons">
+                        <button class="primary" id="registerBtn">Registrar e iniciar</button>
+                        <button class="secondary" id="stopBtn">Parar</button>
+                    </div>
+                    <div class="helper">
+                        Dica: registre uma nova tarefa para encerrar a anterior e iniciar o
+                        próximo cronômetro automaticamente.
+                    </div>
+                    <div class="error-message" id="errorMessage" role="alert"></div>
+                </section>
+
+                <section class="table-section">
+                    <div class="table-actions">
+                        <div>
+                            <h2>Histórico</h2>
+                            <p>
+                                O conteúdo abaixo pode ser copiado ou baixado para uso no Excel.
+                            </p>
+                        </div>
+                        <div class="actions-right">
+                            <button class="ghost" id="copyBtn">Copiar</button>
+                            <button class="ghost" id="downloadBtn">Baixar TSV</button>
+                        </div>
+                    </div>
+
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Início</th>
+                                    <th>Fim</th>
+                                    <th>Duração (h:mm)</th>
+                                    <th>Tarefa</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="taskBody">
+                                <tr>
+                                    <td class="empty" colspan="6">Nenhuma tarefa registrada ainda.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="side-column">
+                <section class="side-card">
+                    <div>
+                        <h2>Tarefas comuns</h2>
+                        <p>Adicione tarefas frequentes e inicie com um clique.</p>
+                    </div>
+                    <div class="common-input">
+                        <input id="commonInput" type="text" placeholder="Ex: Intervalo" autocomplete="off" />
+                        <button class="secondary small" id="addCommonBtn">Adicionar</button>
+                    </div>
+                    <ul class="common-list" id="commonList">
+                        <li class="common-empty">Nenhuma tarefa comum adicionada.</li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
+    </main>
+
+    <footer>
+        Registre seu dia em tempo real e exporte quando precisar compartilhar.
+    </footer>
+
+    <script>
+        const taskInput = document.getElementById("taskInput");
+        const registerBtn = document.getElementById("registerBtn");
+        const stopBtn = document.getElementById("stopBtn");
+        const copyBtn = document.getElementById("copyBtn");
+        const downloadBtn = document.getElementById("downloadBtn");
+        const taskBody = document.getElementById("taskBody");
+        const activeName = document.getElementById("activeName");
+        const timerDisplay = document.getElementById("timerDisplay");
+        const activeStart = document.getElementById("activeStart");
+        const statusCard = document.getElementById("statusCard");
+        const errorMessage = document.getElementById("errorMessage");
+        const commonInput = document.getElementById("commonInput");
+        const addCommonBtn = document.getElementById("addCommonBtn");
+        const commonList = document.getElementById("commonList");
+
+        const state = {
+            tasks: [],
+            current: null,
+            timerId: null,
+            commonTasks: [],
+            conflictIndices: [],
+            conflictTimer: null,
+            errorMessage: "",
+        };
+
+        const STORAGE_KEY = "diario_bordo_state_v1";
+
+        const pad = (value) => String(value).padStart(2, "0");
+
+        const parseDateValue = (value) => {
+            if (!value) return null;
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? null : date;
+        };
+
+        const loadState = () => {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (!stored) return;
+            try {
+                const data = JSON.parse(stored);
+                if (Array.isArray(data.tasks)) {
+                    state.tasks = data.tasks
+                        .map((task) => {
+                            if (!task || typeof task.name !== "string") return null;
+                            const start = parseDateValue(task.start);
+                            if (!start) return null;
+                            const end = parseDateValue(task.end);
+                            return {
+                                name: task.name,
+                                start,
+                                end,
+                            };
+                        })
+                        .filter(Boolean);
+                }
+                if (Array.isArray(data.commonTasks)) {
+                    state.commonTasks = data.commonTasks
+                        .map((task) => (typeof task === "string" ? task.trim() : ""))
+                        .filter(Boolean);
+                }
+            } catch (err) {
+                return;
+            }
+
+            let runningIndex = -1;
+            state.tasks.forEach((task, index) => {
+                if (!task.end) {
+                    runningIndex = index;
+                }
+            });
+            if (runningIndex >= 0) {
+                state.current = state.tasks[runningIndex];
+                state.tasks.forEach((task, index) => {
+                    if (index !== runningIndex && !task.end) {
+                        task.end = task.start;
+                    }
+                });
+            } else {
+                state.current = null;
+            }
+        };
+
+        const saveState = () => {
+            const payload = {
+                tasks: state.tasks.map((task) => ({
+                    name: task.name,
+                    start: task.start ? task.start.toISOString() : null,
+                    end: task.end ? task.end.toISOString() : null,
+                })),
+                commonTasks: state.commonTasks.slice(),
+            };
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+            } catch (err) {
+                return;
+            }
+        };
+
+        const floorToMinute = (date) => {
+            if (!date) return null;
+            const floored = new Date(date);
+            floored.setSeconds(0, 0);
+            return floored;
+        };
+
+        const formatDateDisplay = (date) => {
+            if (!date) return "—";
+            return (
+                pad(date.getDate()) +
+                "/" +
+                pad(date.getMonth() + 1) +
+                "/" +
+                date.getFullYear() +
+                " " +
+                pad(date.getHours()) +
+                ":" +
+                pad(date.getMinutes()) +
+                ":" +
+                pad(date.getSeconds())
+            );
+        };
+
+        const formatDateExport = (date) => {
+            if (!date) return "";
+            return (
+                date.getFullYear() +
+                "/" +
+                pad(date.getMonth() + 1) +
+                "/" +
+                pad(date.getDate()) +
+                " " +
+                pad(date.getHours()) +
+                ":" +
+                pad(date.getMinutes()) +
+                ":" +
+                pad(date.getSeconds())
+            );
+        };
+
+        const formatDateOnly = (date) => {
+            if (!date) return "—";
+            return (
+                date.getFullYear() +
+                "/" +
+                pad(date.getMonth() + 1) +
+                "/" +
+                pad(date.getDate())
+            );
+        };
+
+        const formatTimeOnly = (date) => {
+            if (!date) return "—";
+            const floored = floorToMinute(date);
+            return (
+                pad(floored.getHours()) +
+                ":" +
+                pad(floored.getMinutes()) +
+                ":00"
+            );
+        };
+
+        const formatTimeInput = (date) => {
+            if (!date) return "";
+            const floored = floorToMinute(date);
+            return `${pad(floored.getHours())}:${pad(floored.getMinutes())}`;
+        };
+
+        const parseTimeInput = (value) => {
+            if (!value) return null;
+            const match = value.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+            if (!match) return null;
+            const hours = Number(match[1]);
+            const minutes = Number(match[2]);
+            if (
+                Number.isNaN(hours) ||
+                Number.isNaN(minutes) ||
+                hours < 0 ||
+                hours > 23 ||
+                minutes < 0 ||
+                minutes > 59
+            ) {
+                return null;
+            }
+            return { hours, minutes };
+        };
+
+        const formatDuration = (ms) => {
+            const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+            const hours = Math.floor(totalSeconds / 3600);
+            const minutes = Math.floor((totalSeconds % 3600) / 60);
+            const seconds = totalSeconds % 60;
+            return `${hours}:${pad(minutes)}:${pad(seconds)}`;
+        };
+
+        const formatDurationHM = (ms) => {
+            const minutes = Math.max(0, Math.floor(ms / 60000));
+            if (!Number.isFinite(minutes)) return "";
+            const hours = Math.floor(minutes / 60);
+            const remaining = minutes % 60;
+            return `${hours}:${pad(remaining)}`;
+        };
+
+        const escapeHtml = (value) =>
+            value
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+
+        const sanitizeForTSV = (value) =>
+            value.replace(/\t/g, " ").replace(/\r?\n/g, " ");
+
+        const updateButtons = () => {
+            const hasInput = taskInput.value.trim().length > 0;
+            registerBtn.disabled = !hasInput;
+            stopBtn.disabled = !state.current;
+            copyBtn.disabled = state.tasks.length === 0;
+            downloadBtn.disabled = state.tasks.length === 0;
+        };
+
+        const setErrorMessage = (message) => {
+            const nextMessage = message ? message.trim() : "";
+            state.errorMessage = nextMessage;
+            if (!errorMessage) return;
+            errorMessage.textContent = nextMessage;
+            errorMessage.classList.toggle("visible", Boolean(nextMessage));
+        };
+
+        const updateCommonButtons = () => {
+            addCommonBtn.disabled = commonInput.value.trim().length === 0;
+        };
+
+        const renderCommonTasks = () => {
+            if (state.commonTasks.length === 0) {
+                commonList.innerHTML =
+                    '<li class="common-empty">Nenhuma tarefa comum adicionada.</li>';
+                return;
+            }
+            commonList.innerHTML = state.commonTasks
+                .map(
+                    (task, index) => `
+              <li class="common-row">
+                <button
+                  class="common-item"
+                  type="button"
+                  data-role="common-start"
+                  data-common-index="${index}"
+                >
+                  ${escapeHtml(task)}
+                </button>
+                <button
+                  class="common-delete icon-button"
+                  type="button"
+                  data-role="common-delete"
+                  data-common-index="${index}"
+                  title="Excluir"
+                  aria-label="Excluir"
+                >
+                  <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M9 3h6l1 2h5v2H3V5h5l1-2zm1 6h2v9h-2zm4 0h2v9h-2zM7 9h2v9H7z"
+                    />
+                  </svg>
+                </button>
+              </li>
+            `
+                )
+                .join("");
+        };
+
+        const findConflicts = (editedIndex, startTime, endTime) => {
+            const conflicts = [];
+            const startMs = startTime.getTime();
+            const endMs = endTime.getTime();
+            state.tasks.forEach((task, index) => {
+                if (index === editedIndex) return;
+                const taskStart = floorToMinute(task.start);
+                const taskEnd = floorToMinute(
+                    task.end || (task === state.current ? new Date() : null)
+                );
+                if (!taskStart || !taskEnd) return;
+                const taskStartMs = taskStart.getTime();
+                const taskEndMs = taskEnd.getTime();
+                if (startMs < taskEndMs && endMs > taskStartMs) {
+                    conflicts.push(index);
+                }
+            });
+            return conflicts;
+        };
+
+        const flagConflicts = (indices) => {
+            state.conflictIndices = indices;
+            if (state.conflictTimer) {
+                clearTimeout(state.conflictTimer);
+            }
+            state.conflictTimer = setTimeout(() => {
+                state.conflictIndices = [];
+                state.conflictTimer = null;
+                render();
+            }, 2000);
+        };
+
+        const render = () => {
+            if (state.tasks.length === 0) {
+                taskBody.innerHTML =
+                    '<tr><td class="empty" colspan="6">Nenhuma tarefa registrada ainda.</td></tr>';
+            } else {
+                const now = new Date();
+                taskBody.innerHTML = state.tasks
+                    .map((task, index) => {
+                        const isRunning = task === state.current;
+                        const isEditable = Boolean(task.end);
+                        const endTime = task.end || (isRunning ? now : null);
+                        const startFloor = floorToMinute(task.start);
+                        const endFloor = endTime ? floorToMinute(endTime) : null;
+                        const durationHM = endFloor
+                            ? formatDurationHM(endFloor - startFloor)
+                            : "—";
+                        const hasConflict = state.conflictIndices.includes(index);
+                        const rowClass = [
+                            isRunning ? "running" : "",
+                            hasConflict ? "conflict" : "",
+                        ]
+                            .filter(Boolean)
+                            .join(" ");
+                        const startCell = isEditable
+                            ? `
+                  <button
+                    class="time-edit"
+                    data-role="time-edit"
+                    data-index="${index}"
+                    data-field="start"
+                    type="button"
+                  >
+                    ${formatTimeOnly(startFloor)}
+                  </button>
+                `
+                            : `<span class="time-readonly">${formatTimeOnly(startFloor)}</span>`;
+                        const endCell = isEditable
+                            ? `
+                  <button
+                    class="time-edit"
+                    data-role="time-edit"
+                    data-index="${index}"
+                    data-field="end"
+                    type="button"
+                  >
+                    ${formatTimeOnly(endFloor)}
+                  </button>
+                `
+                            : `<span class="time-readonly">${formatTimeOnly(endFloor)}</span>`;
+                        const nameCell = `
+                <div class="task-name">
+                  <span class="task-name-text">${escapeHtml(task.name)}</span>
+                  <button
+                    class="task-edit-icon-btn"
+                    data-role="name-edit"
+                    data-index="${index}"
+                    type="button"
+                    aria-label="Editar tarefa"
+                  >
+                    <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                      <path
+                        fill="currentColor"
+                        d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zm2.92 2.33H5v-.92l8.06-8.06.92.92-8.06 8.06zM20.71 7.04c.39-.39.39-1.02 0-1.41L18.37 3.29c-.39-.39-1.02-.39-1.41 0l-1.56 1.56 3.75 3.75 1.56-1.56z"
+                      />
+                    </svg>
+                  </button>
+                </div>
+              `;
+                        const actionLabel = isRunning ? "Parar" : "Resumir";
+                        const actionIcon = isRunning
+                            ? `
+                  <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                    <rect x="6" y="6" width="12" height="12" fill="currentColor" />
+                  </svg>
+                `
+                            : `
+                  <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                    <path fill="currentColor" d="M8 5v14l11-7z" />
+                  </svg>
+                `;
+                        const deleteIcon = `
+                <svg viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M9 3h6l1 2h5v2H3V5h5l1-2zm1 6h2v9h-2zm4 0h2v9h-2zM7 9h2v9H7z"
+                  />
+                </svg>
+              `;
+                        return `
+                <tr class="${rowClass}">
+                  <td>${formatDateOnly(startFloor)}</td>
+                  <td>${startCell}</td>
+                  <td>${endCell}</td>
+                  <td>${durationHM}</td>
+                  <td>${nameCell}</td>
+                  <td>
+                    <div class="row-actions">
+                      <button
+                        class="row-action icon-button ${isRunning ? "running" : "idle"
+                            }"
+                        data-role="row-action"
+                        data-index="${index}"
+                        type="button"
+                        title="${actionLabel}"
+                        aria-label="${actionLabel}"
+                      >
+                        ${actionIcon}
+                      </button>
+                      <button
+                        class="row-delete icon-button"
+                        data-role="delete-task"
+                        data-index="${index}"
+                        type="button"
+                        title="Excluir"
+                        aria-label="Excluir"
+                      >
+                        ${deleteIcon}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+                    })
+                    .join("");
+            }
+
+            if (state.current) {
+                const elapsed = new Date() - state.current.start;
+                activeName.textContent = state.current.name;
+                timerDisplay.textContent = formatDuration(elapsed);
+                activeStart.textContent = formatDateDisplay(state.current.start);
+                statusCard.classList.add("running");
+            } else {
+                activeName.textContent = "Nenhuma tarefa em execução";
+                timerDisplay.textContent = "00:00:00";
+                activeStart.textContent = "—";
+                statusCard.classList.remove("running");
+            }
+
+            updateButtons();
+        };
+
+        const startTick = () => {
+            if (state.timerId) return;
+            state.timerId = setInterval(render, 500);
+        };
+
+        const stopTick = () => {
+            if (!state.timerId) return;
+            clearInterval(state.timerId);
+            state.timerId = null;
+        };
+
+        const stopCurrentTask = () => {
+            if (!state.current) return;
+            state.current.end = new Date();
+            state.current = null;
+            stopTick();
+            saveState();
+            render();
+        };
+
+        const startTask = (name) => {
+            const trimmed = name.trim();
+            if (!trimmed) return false;
+            const lastIndex = state.tasks.length - 1;
+            if (lastIndex >= 0) {
+                const lastTask = state.tasks[lastIndex];
+                const lastEnd = floorToMinute(
+                    lastTask.end || (lastTask === state.current ? new Date() : null)
+                );
+                const now = floorToMinute(new Date());
+                if (lastEnd && now && lastEnd.getTime() > now.getTime()) {
+                    setErrorMessage(
+                        "Não foi possível iniciar a tarefa porque a última atividade termina após o horário atual."
+                    );
+                    flagConflicts([lastIndex]);
+                    render();
+                    return false;
+                }
+            }
+            setErrorMessage("");
+            if (state.current) {
+                stopCurrentTask();
+            }
+            const task = {
+                name: trimmed,
+                start: new Date(),
+                end: null,
+            };
+            state.tasks.push(task);
+            state.current = task;
+            saveState();
+            startTick();
+            render();
+            return true;
+        };
+
+        const resumeLastTask = (task) => {
+            if (!task || !task.end) return;
+            if (state.current && state.current !== task) {
+                stopCurrentTask();
+            }
+            task.end = null;
+            state.current = task;
+            setErrorMessage("");
+            saveState();
+            startTick();
+            render();
+        };
+
+        const openTimeEditor = (button) => {
+            const index = Number(button.dataset.index);
+            const field = button.dataset.field;
+            const task = state.tasks[index];
+            if (!task || !task.end) return;
+            const baseDate = field === "start" ? task.start : task.end;
+            if (!baseDate) return;
+
+            stopTick();
+
+            const input = document.createElement("input");
+            input.type = "time";
+            input.step = "60";
+            input.className = "time-input";
+            input.value = formatTimeInput(baseDate);
+
+            button.replaceWith(input);
+            input.focus();
+            input.select();
+
+            let cancelled = false;
+            input.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    input.blur();
+                }
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancelled = true;
+                    input.blur();
+                }
+            });
+
+            input.addEventListener("blur", () => {
+                const shouldResume = Boolean(state.current);
+                if (cancelled) {
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                const parsed = parseTimeInput(input.value);
+                if (!parsed) {
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                const updated = new Date(baseDate);
+                updated.setHours(parsed.hours, parsed.minutes, 0, 0);
+                const newStart = field === "start" ? updated : task.start;
+                const newEnd = field === "end" ? updated : task.end;
+                if (!newStart || !newEnd) {
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                const startFloor = floorToMinute(newStart);
+                const endFloor = floorToMinute(newEnd);
+                if (!startFloor || !endFloor || endFloor <= startFloor) {
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                const conflicts = findConflicts(index, startFloor, endFloor);
+                if (conflicts.length > 0) {
+                    flagConflicts(conflicts);
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                task.start = newStart;
+                task.end = newEnd;
+                setErrorMessage("");
+                saveState();
+                render();
+                if (shouldResume) startTick();
+            });
+        };
+
+        const openNameEditor = (button) => {
+            const index = Number(button.dataset.index);
+            const task = state.tasks[index];
+            if (!task) return;
+            const container = button.closest(".task-name");
+            if (!container) return;
+
+            stopTick();
+
+            const input = document.createElement("input");
+            input.type = "text";
+            input.className = "task-input";
+            input.value = task.name;
+
+            container.replaceWith(input);
+            input.focus();
+            input.select();
+
+            let cancelled = false;
+            input.addEventListener("keydown", (event) => {
+                if (event.key === "Enter") {
+                    event.preventDefault();
+                    input.blur();
+                }
+                if (event.key === "Escape") {
+                    event.preventDefault();
+                    cancelled = true;
+                    input.blur();
+                }
+            });
+
+            input.addEventListener("blur", () => {
+                const shouldResume = Boolean(state.current);
+                if (cancelled) {
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                const nextName = input.value.trim();
+                if (!nextName) {
+                    render();
+                    if (shouldResume) startTick();
+                    return;
+                }
+                task.name = nextName;
+                saveState();
+                render();
+                if (shouldResume) startTick();
+            });
+        };
+
+        const addCommonTask = (name) => {
+            const trimmed = name.trim();
+            if (!trimmed) return;
+            state.commonTasks.push(trimmed);
+            commonInput.value = "";
+            saveState();
+            updateCommonButtons();
+            renderCommonTasks();
+        };
+
+        const buildTSV = () => {
+            const lines = [];
+            const now = new Date();
+            state.tasks.forEach((task) => {
+                const end = task.end || (task === state.current ? now : null);
+                const startFloor = floorToMinute(task.start);
+                const endFloor = end ? floorToMinute(end) : null;
+                const duration = endFloor ? formatDurationHM(endFloor - startFloor) : "";
+                const row = [
+                    formatDateOnly(startFloor),
+                    formatTimeOnly(startFloor),
+                    formatTimeOnly(endFloor),
+                    duration,
+                    sanitizeForTSV(task.name),
+                ];
+                lines.push(row.join("\t"));
+            });
+            return lines.join("\n");
+        };
+
+        const copyToClipboard = async () => {
+            if (state.tasks.length === 0) return;
+            const tsv = buildTSV();
+            try {
+                await navigator.clipboard.writeText(tsv);
+                copyBtn.textContent = "Copiado!";
+            } catch (err) {
+                const textarea = document.createElement("textarea");
+                textarea.value = tsv;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textarea);
+                copyBtn.textContent = "Copiado!";
+            }
+            setTimeout(() => {
+                copyBtn.textContent = "Copiar";
+            }, 1400);
+        };
+
+        const downloadTSV = () => {
+            if (state.tasks.length === 0) return;
+            const content = "\uFEFF" + buildTSV();
+            const blob = new Blob([content], { type: "text/tab-separated-values" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            const stamp = new Date();
+            const fileName =
+                "registro_tarefas_" +
+                stamp.getFullYear() +
+                pad(stamp.getMonth() + 1) +
+                pad(stamp.getDate()) +
+                "_" +
+                pad(stamp.getHours()) +
+                pad(stamp.getMinutes()) +
+                pad(stamp.getSeconds()) +
+                ".tsv";
+            link.href = url;
+            link.download = fileName;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            downloadBtn.textContent = "Baixado!";
+            setTimeout(() => {
+                downloadBtn.textContent = "Baixar TSV";
+            }, 1400);
+        };
+
+        registerBtn.addEventListener("click", () => {
+            const started = startTask(taskInput.value);
+            if (started) {
+                taskInput.value = "";
+            }
+            taskInput.focus();
+            updateButtons();
+        });
+
+        stopBtn.addEventListener("click", () => {
+            stopCurrentTask();
+            taskInput.focus();
+        });
+
+        taskInput.addEventListener("input", updateButtons);
+        taskInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !registerBtn.disabled) {
+                event.preventDefault();
+                registerBtn.click();
+            }
+        });
+
+        commonInput.addEventListener("input", updateCommonButtons);
+        commonInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !addCommonBtn.disabled) {
+                event.preventDefault();
+                addCommonBtn.click();
+            }
+        });
+
+        addCommonBtn.addEventListener("click", () => {
+            addCommonTask(commonInput.value);
+            commonInput.focus();
+        });
+
+        commonList.addEventListener("click", (event) => {
+            const deleteButton = event.target.closest(
+                "button[data-role='common-delete']"
+            );
+            if (deleteButton) {
+                const index = Number(deleteButton.dataset.commonIndex);
+                if (!Number.isNaN(index)) {
+                    state.commonTasks.splice(index, 1);
+                    saveState();
+                    renderCommonTasks();
+                    updateCommonButtons();
+                }
+                return;
+            }
+            const startButton = event.target.closest(
+                "button[data-role='common-start']"
+            );
+            if (!startButton) return;
+            const index = Number(startButton.dataset.commonIndex);
+            const taskName = state.commonTasks[index];
+            if (taskName) {
+                startTask(taskName);
+            }
+        });
+
+        taskBody.addEventListener("click", (event) => {
+            const nameButton = event.target.closest("button[data-role='name-edit']");
+            if (nameButton) {
+                openNameEditor(nameButton);
+                return;
+            }
+            const timeButton = event.target.closest("button[data-role='time-edit']");
+            if (timeButton) {
+                openTimeEditor(timeButton);
+                return;
+            }
+            const deleteButton = event.target.closest(
+                "button[data-role='delete-task']"
+            );
+            if (deleteButton) {
+                const index = Number(deleteButton.dataset.index);
+                const task = state.tasks[index];
+                if (!task) return;
+                if (task === state.current) {
+                    state.current = null;
+                    stopTick();
+                }
+                state.tasks.splice(index, 1);
+                state.conflictIndices = [];
+                if (state.conflictTimer) {
+                    clearTimeout(state.conflictTimer);
+                    state.conflictTimer = null;
+                }
+                setErrorMessage("");
+                saveState();
+                render();
+                return;
+            }
+        const actionButton = event.target.closest(
+          "button[data-role='row-action']"
+        );
+        if (!actionButton) return;
+        const index = Number(actionButton.dataset.index);
+        const task = state.tasks[index];
+        if (!task) return;
+        if (task === state.current) {
+          stopCurrentTask();
+          return;
+        }
+        const lastIndex = state.tasks.length - 1;
+        const lastTask = lastIndex >= 0 ? state.tasks[lastIndex] : null;
+        if (lastTask && lastTask.name === task.name) {
+          if (lastTask !== state.current) {
+            resumeLastTask(lastTask);
+          }
+          return;
+        }
+        startTask(task.name);
+      });
+
+        copyBtn.addEventListener("click", copyToClipboard);
+        downloadBtn.addEventListener("click", downloadTSV);
+
+        loadState();
+        render();
+        if (state.current) {
+            startTick();
+        }
+        updateButtons();
+        renderCommonTasks();
+        updateCommonButtons();
+        setErrorMessage("");
+    </script>
+</body>
+
+</html>
